@@ -1,0 +1,41 @@
+{
+    "name": "nifti",
+    "version": "1.0.0",
+    "description": "NIfTI medical volume viewer",
+    "filters": [
+        "niftidec"
+    ],
+    "help": "This filter draws NIfTI-1 and NIfTI-2 medical volumes (.nii, .nii.gz) as one picture: the middle axial, coronal and sagittal slices side by side, in radiological convention, or the only slice of a flat file. Of a series, the first volume is shown.",
+    "support": [
+        "image"
+    ],
+    "sources": "https://bevara.ddns.net/sources/nifti.accessor",
+    "filter_source": {
+        "niftidec": "dec_nifti.c"
+    },
+    "extension": {
+        "nii": "img",
+        "nii.gz": "img"
+    },
+    "using": [
+        "mm_solver_minimal_1.0.1",
+        "mm_solver_1.0.1",
+        "mm_solver_1.0.2",
+        "mm_solver_1.0.3",
+        "mm_solver_1.0.4",
+        "mm_solver_1.0.5",
+        "mm_solver_1.0.6",
+        "mm_solver_1.0.7",
+        "mm_solver_1.0.8",
+        "mm_solver_1.0.9",
+        "mm_solver_1.0.10",
+        "mm_solver_1.0.11",
+        "mm_solver_1.0.14",
+        "mm_solver_1.0.15"
+    ],
+    "patents": {
+        "status": "royalty-free",
+        "note": "NIfTI-1.1 and NIfTI-2 are public domain formats of the NIfTI Data Format Working Group (NIH); .nii.gz uses gzip (RFC 1952)",
+        "checked": "2026-12-25"
+    }
+}
