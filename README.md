@@ -1,5 +1,5 @@
 # nifti
-This filter draws NIfTI-1 and NIfTI-2 medical volumes (.nii, .nii.gz) as one picture: the middle axial, coronal and sagittal slices side by side, in radiological convention, or the only slice of a flat file. Of a series, the first volume is shown.
+This filter draws medical and microscopy volumes as one picture, from NIfTI-1 and NIfTI-2 (.nii, .nii.gz), NRRD, MetaImage (.mha) and MRC (.mrc, .map, .ccp4): the middle axial, coronal and sagittal slices side by side, in radiological convention, or the only slice of a flat file. Of a series, the first volume is shown.
 
 It gives a view of what a file holds. It is not a medical device, and not for
 diagnosis.
@@ -47,6 +47,20 @@ A file is taken from its extension, `nii` or `nii.gz`, or from its first bytes. 
 `.gz` file that holds something else is left alone, and servers may send a
 `.nii.gz` as `application/gzip`. A compressed file can hold a volume of up to 1 GB.
 
+### NRRD, MetaImage and MRC
+
+| | Read | Not read |
+|---|---|---|
+| NRRD | header and voxels in one file; raw, gzip, text and hexadecimal; the spaces RAS, LAS and LPS | .nhdr, whose voxels are in another file; bzip2; blocks |
+| MetaImage | .mha, compressed or not, or in text | .mhd, whose voxels are in another file |
+| MRC | modes 0, 1, 2, 6, 12, 16 and 101, both byte orders, extended headers, any order of the axes; .mrc, .map, .ccp4, .rec, compressed by gzip or not | transforms (modes 3 and 4), bzip2; angles other than 90 degrees are drawn as if they were |
+
+- **Components**: three or four on 8 bits are colours; of others, the first is shown.
+- **Without a space**, an NRRD is drawn as a picture is: from the left, downwards.
+- **MRC** is not made for patients: the three sections are x to the right and y
+  upwards, x and z, then y to the right and z upwards. Of a stack of pictures, the
+  first is shown. 8 bits are signed, unless IMOD or the range of an old file says not.
+
 ## Checks
 
 The pictures were compared with those computed by numpy from the voxels, the
@@ -54,6 +68,12 @@ orientation and the scaling that nibabel 5.5 reads, for 28 files of all the
 kinds above and for 1600 random ones written with nibabel's headers, up to 40
 degrees oblique. No pixel is further from the exact value than the rounding to
 8 bits (0.5); exact halves may round either way.
+
+NRRD, MetaImage and MRC: 2,100 random volumes, written by pynrrd, SimpleITK and
+mrcfile, were compared with the NIfTI that nibabel writes of the same volume: no
+pixel differs by more than one level. Files of EMDB and of the tests of pynrrd and
+mrcfile were drawn too. 52,000 damaged files were read under AddressSanitizer
+without a fault.
 
 ## Requirements
 

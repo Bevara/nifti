@@ -8,10 +8,11 @@ add_definitions(-fpic)
 SET(NIFTI_SRC
         ${CMAKE_CURRENT_SOURCE_DIR}/dec_nifti.c
         ${CMAKE_CURRENT_SOURCE_DIR}/nifti_draw.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/volume_read.c
 )
 
-# No third-party archive: the volumes are read in nifti_draw.c. zlib
-# (emscripten's port) inflates the .nii.gz files.
+# No third-party archive: the volumes are read in nifti_draw.c and
+# volume_read.c. zlib (emscripten's port) inflates those that are compressed.
 SET(NIFTI_LIBS)
 
 SET(NIFTI_INC

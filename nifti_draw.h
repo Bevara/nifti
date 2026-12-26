@@ -21,6 +21,7 @@ typedef struct NiftiImage NiftiImage;
 #define NIFTI_ERR_DETACHED   -4   /* a header whose voxels are in a .img file */
 #define NIFTI_ERR_DATATYPE   -5   /* complex, 128-bit floating point, 1 bit */
 #define NIFTI_ERR_EMPTY      -6   /* a single voxel per volume: nothing to draw */
+#define NIFTI_ERR_ENCODING   -7   /* voxels compressed in a way that is not read: bzip2 */
 
 /* Tells from the first bytes of a file, compressed or not, if it is NIfTI:
  * 1 if so, 0 if not, -1 if they are too few to say. */

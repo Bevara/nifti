@@ -21,6 +21,9 @@ typedef struct
 	GF_FilterPid *ipid, *opid;
 } GF_NiftiDecCtx;
 
+/* .mrcs and .map are MRC too; many old ones have nothing in them that says so. */
+#define NIFTI_EXTENSIONS "nii|nii.gz|nrrd|mha|mrc|mrcs|mrc.gz|map|map.gz|ccp4|rec"
+
 /* Announced before the file is read, then corrected: the graph is resolved
  * from the size and the pixel format. */
 #define DEFAULT_WIDTH 1024
@@ -72,16 +75,19 @@ static GF_Err niftidec_error(int err)
 		GF_LOG(GF_LOG_ERROR, GF_LOG_CODEC, ("[NiftiDec] Not enough memory for this volume\n"));
 		return GF_OUT_OF_MEM;
 	case NIFTI_ERR_NOT_NIFTI:
-		GF_LOG(GF_LOG_ERROR, GF_LOG_CODEC, ("[NiftiDec] Not a NIfTI file (ANALYZE 7.5 is not read)\n"));
+		GF_LOG(GF_LOG_ERROR, GF_LOG_CODEC, ("[NiftiDec] Not a NIfTI, NRRD, MetaImage or MRC file (ANALYZE 7.5 is not read)\n"));
 		return GF_NOT_SUPPORTED;
 	case NIFTI_ERR_DETACHED:
-		GF_LOG(GF_LOG_ERROR, GF_LOG_CODEC, ("[NiftiDec] The voxels of this header are in another file: a single .nii holds both\n"));
+		GF_LOG(GF_LOG_ERROR, GF_LOG_CODEC, ("[NiftiDec] The voxels of this header are in another file: a single .nii, .nrrd or .mha holds both\n"));
 		return GF_NOT_SUPPORTED;
 	case NIFTI_ERR_DATATYPE:
-		GF_LOG(GF_LOG_ERROR, GF_LOG_CODEC, ("[NiftiDec] Complex, 128-bit and 1-bit voxels are not supported\n"));
+		GF_LOG(GF_LOG_ERROR, GF_LOG_CODEC, ("[NiftiDec] Complex, 128-bit and 1-bit voxels, and blocks, are not supported\n"));
 		return GF_NOT_SUPPORTED;
 	case NIFTI_ERR_EMPTY:
 		GF_LOG(GF_LOG_ERROR, GF_LOG_CODEC, ("[NiftiDec] A single voxel per volume: nothing to draw\n"));
+		return GF_NOT_SUPPORTED;
+	case NIFTI_ERR_ENCODING:
+		GF_LOG(GF_LOG_ERROR, GF_LOG_CODEC, ("[NiftiDec] These voxels are compressed in a way that is not read (bzip2)\n"));
 		return GF_NOT_SUPPORTED;
 	default:
 		GF_LOG(GF_LOG_ERROR, GF_LOG_CODEC, ("[NiftiDec] Truncated or damaged file\n"));
@@ -155,7 +161,7 @@ static const char *niftidec_probe_data(const u8 *data, u32 size, GF_FilterProbeS
 	if (res < 0)
 	{
 		*score = GF_FPROBE_EXT_MATCH;
-		return "nii|nii.gz|";
+		return NIFTI_EXTENSIONS;
 	}
 	*score = GF_FPROBE_NOT_SUPPORTED;
 	return NULL;
@@ -164,7 +170,7 @@ static const char *niftidec_probe_data(const u8 *data, u32 size, GF_FilterProbeS
 static const GF_FilterCapability NiftiDecCaps[] =
 	{
 		CAP_UINT(GF_CAPS_INPUT, GF_PROP_PID_STREAM_TYPE, GF_STREAM_FILE),
-		CAP_STRING(GF_CAPS_INPUT, GF_PROP_PID_FILE_EXT, "nii|nii.gz"),
+		CAP_STRING(GF_CAPS_INPUT, GF_PROP_PID_FILE_EXT, NIFTI_EXTENSIONS),
 		CAP_STRING(GF_CAPS_INPUT, GF_PROP_PID_MIME, "image/x-nifti|application/x-nifti|image/nii"),
 		CAP_UINT(GF_CAPS_OUTPUT, GF_PROP_PID_STREAM_TYPE, GF_STREAM_VISUAL),
 		CAP_UINT(GF_CAPS_OUTPUT, GF_PROP_PID_CODECID, GF_CODECID_RAW),
@@ -172,8 +178,8 @@ static const GF_FilterCapability NiftiDecCaps[] =
 
 GF_FilterRegister NiftiDecoderRegister = {
 	.name = "niftidec",
-	GF_FS_SET_DESCRIPTION("NIfTI medical volume viewer")
-		GF_FS_SET_HELP("This filter draws NIfTI-1 and NIfTI-2 volumes (.nii, .nii.gz) as one picture: the middle axial, coronal and sagittal slices side by side, in radiological convention (the patient's right is on the left), or the only slice of a flat file. Of a series, the first volume is shown. Not for diagnosis.")
+	GF_FS_SET_DESCRIPTION("Medical and microscopy volume viewer (NIfTI, NRRD, MetaImage, MRC)")
+		GF_FS_SET_HELP("This filter draws the volumes of NIfTI (.nii, .nii.gz), NRRD, MetaImage (.mha) and MRC (.mrc, .map) as one picture: the middle axial, coronal and sagittal slices side by side, in radiological convention (the patient's right is on the left), or the only slice of a flat file. Of a series, the first volume is shown. Not for diagnosis.")
 			.private_size = sizeof(GF_NiftiDecCtx),
 	SETCAPS(NiftiDecCaps),
 	.configure_pid = niftidec_configure_pid,

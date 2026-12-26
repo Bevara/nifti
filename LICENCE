@@ -1,8 +1,8 @@
 SPDX-License-Identifier: LGPL-2.1-or-later AND LGPL-3.0-or-later AND Zlib
 
-nifti - NIfTI medical volume viewer accessor
+nifti - medical and microscopy volume viewer accessor
 
-This accessor is a combined work: its filter sources (dec_nifti.c) come from GPAC, Copyright (c) Telecom Paris, under LGPL-2.1-or-later, adapted by Bevara Technologies, LLC (Copyright (c) 2026 Bevara Technologies, LLC); its NIfTI reader (nifti_draw.c, nifti_draw.h), written from the NIfTI-1.1 and NIfTI-2 headers, is Bevara Technologies, LLC code under LGPL-3.0-or-later. It links zlib (Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler), under the zlib licence, through Emscripten's port.
+This accessor is a combined work: its filter sources (dec_nifti.c) come from GPAC, Copyright (c) Telecom Paris, under LGPL-2.1-or-later, adapted by Bevara Technologies, LLC (Copyright (c) 2026 Bevara Technologies, LLC); its readers (nifti_draw.c, nifti_draw.h, volume_read.c, volume.h), written from the NIfTI-1.1 and NIfTI-2 headers and from the descriptions of NRRD, MetaImage and MRC2014, are Bevara Technologies, LLC code under LGPL-3.0-or-later. It links zlib (Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler), under the zlib licence, through Emscripten's port.
 
 The texts of these licences follow.
 

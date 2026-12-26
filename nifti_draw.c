@@ -12,6 +12,7 @@
 #include <zlib.h>
 
 #include "nifti_draw.h"
+#include "volume.h"
 
 #define NIFTI1_HEADER 348
 #define NIFTI2_HEADER 540
@@ -28,20 +29,20 @@
 #define BASE_SIDE 1024
 #define MAX_SIDE 4096
 
-typedef enum { KIND_UINT, KIND_INT, KIND_FLOAT, KIND_RGB } VoxelKind;
-
 /* One slice in the picture. Columns and rows run along two axes of the
  * patient, both from their high end. */
 typedef struct
 {
 	int col, row, through;      /* 0: left to right, 1: posterior to anterior, 2: inferior to superior */
 	unsigned int x, y, w, h;
+	int forward;                /* its columns run from the low end instead */
 } View;
 
 struct NiftiImage
 {
 	const unsigned char *voxels;
 	unsigned char *owned;       /* voxels inflated by us */
+	unsigned char *file;        /* or the whole file */
 	int swap;                   /* the byte order is not the one of this machine */
 	VoxelKind kind;
 	unsigned int bytes;         /* per voxel */
@@ -580,7 +581,7 @@ int nifti_probe(const unsigned char *data, size_t size)
 	if (first == NIFTI2_HEADER || first == __builtin_bswap32(NIFTI2_HEADER))
 		return !memcmp(data + 4, "n+2", 4) || !memcmp(data + 4, "ni2", 4);
 	if (first != NIFTI1_HEADER && first != __builtin_bswap32(NIFTI1_HEADER))
-		return 0;
+		return volume_probe(data, size);
 	if (size < NIFTI1_HEADER)
 		return -1;
 	return !memcmp(data + 344, "n+1", 4) || !memcmp(data + 344, "ni1", 4);
@@ -635,6 +636,40 @@ static int setup(NiftiImage *img, const Header *h, uint64_t max_bytes, size_t *v
 	return NIFTI_OK;
 }
 
+/* The other formats, whose reader has found the voxels. */
+static int setup_volume(NiftiImage *img, const unsigned char *data, size_t size)
+{
+	Volume v;
+	int i, err = volume_open(data, size, &v);
+	if (err != NIFTI_OK)
+		return err;
+	img->voxels = v.voxels;
+	img->owned = v.owned;
+	img->kind = v.kind;
+	img->bytes = v.bytes;
+	img->swap = v.big == is_little_endian();
+	img->slope = v.slope;
+	img->inter = v.inter;
+	img->cal_min = v.low;
+	img->cal_max = v.high;
+	for (i = 0; i < 3; i++)
+	{
+		img->n[i] = v.n[i];
+		img->step[i] = i ? img->step[i - 1] * img->n[i - 1] : img->bytes;
+		img->spacing[i] = v.spacing[i];
+	}
+	if (!orient(v.m, img->axis, img->flip))
+		for (i = 0; i < 3; i++)
+		{
+			img->axis[i] = i;
+			img->flip[i] = i < 2;
+		}
+	lay_out(img);
+	if (v.forward && img->nb_views == 3)
+		img->views[2].forward = 1;
+	return NIFTI_OK;
+}
+
 int nifti_open(const unsigned char *data, size_t size, NiftiImage **out,
                unsigned int *width, unsigned int *height)
 {
@@ -671,6 +706,11 @@ int nifti_open(const unsigned char *data, size_t size, NiftiImage **out,
 				err = inflate_volume(&z, &h, start, got, volume, &img->owned);
 			img->voxels = img->owned;
 			inflateEnd(&z);
+			if (err == NIFTI_ERR_NOT_NIFTI && volume_probe(start, got))
+			{
+				img->file = volume_inflate(data, size, (size_t)MAX_INFLATED, &got);
+				err = img->file ? setup_volume(img, img->file, got) : NIFTI_ERR_BITSTREAM;
+			}
 		}
 	}
 	else
@@ -680,6 +720,8 @@ int nifti_open(const unsigned char *data, size_t size, NiftiImage **out,
 			err = setup(img, &h, size, &volume);
 		if (err == NIFTI_OK)
 			img->voxels = data + h.offset;
+		else if (err == NIFTI_ERR_NOT_NIFTI)
+			err = setup_volume(img, data, size);
 	}
 	if (err != NIFTI_OK)
 	{
@@ -697,6 +739,7 @@ void nifti_close(NiftiImage *img)
 	if (!img)
 		return;
 	free(img->owned);
+	free(img->file);
 	free(img);
 }
 
@@ -984,7 +1027,7 @@ static int draw_view(const NiftiImage *img, const View *v, unsigned char *rgb)
 			double weight = span_weight(&down, j);
 			for (i = 0; i < cols; i++)
 			{
-				const unsigned char *p = row + offset_of(img, v->col, i);
+				const unsigned char *p = row + offset_of(img, v->col, v->forward ? cols - 1 - i : i);
 				if (channels == 1)
 					line[i] += weight * to_grey(img, bits_to_value(img, voxel_bits(img, p)));
 				else

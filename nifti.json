@@ -1,11 +1,11 @@
 {
     "name": "nifti",
-    "version": "1.0.0",
-    "description": "NIfTI medical volume viewer",
+    "version": "1.1.0",
+    "description": "Medical and microscopy volume viewer (NIfTI, NRRD, MetaImage, MRC)",
     "filters": [
         "niftidec"
     ],
-    "help": "This filter draws NIfTI-1 and NIfTI-2 medical volumes (.nii, .nii.gz) as one picture: the middle axial, coronal and sagittal slices side by side, in radiological convention, or the only slice of a flat file. Of a series, the first volume is shown.",
+    "help": "This filter draws the volumes of NIfTI (.nii, .nii.gz), NRRD, MetaImage (.mha) and MRC (.mrc, .map, .ccp4) as one picture: the middle axial, coronal and sagittal slices side by side, in radiological convention, or the only slice of a flat file. Of a series, the first volume is shown.",
     "support": [
         "image"
     ],
@@ -15,7 +15,16 @@
     },
     "extension": {
         "nii": "img",
-        "nii.gz": "img"
+        "nii.gz": "img",
+        "nrrd": "img",
+        "mha": "img",
+        "mrc": "img",
+        "mrcs": "img",
+        "mrc.gz": "img",
+        "map": "img",
+        "map.gz": "img",
+        "ccp4": "img",
+        "rec": "img"
     },
     "using": [
         "mm_solver_minimal_1.0.1",
@@ -39,7 +48,7 @@
     ],
     "patents": {
         "status": "royalty-free",
-        "note": "NIfTI-1.1 and NIfTI-2 are public domain formats of the NIfTI Data Format Working Group (NIH); .nii.gz uses gzip (RFC 1952)",
-        "checked": "2026-12-25"
+        "note": "NIfTI-1.1 and NIfTI-2 are public domain formats of the NIfTI Data Format Working Group (NIH); NRRD (Teem), MetaImage (Kitware) and MRC2014 (CCP-EM) are published formats, free to implement; compressed files use gzip (RFC 1952)",
+        "checked": "2026-12-26"
     }
 }
