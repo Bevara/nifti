@@ -70,8 +70,10 @@ degrees oblique. No pixel is further from the exact value than the rounding to
 8 bits (0.5); exact halves may round either way.
 
 NRRD, MetaImage and MRC: 2,100 random volumes, written by pynrrd, SimpleITK and
-mrcfile, were compared with the NIfTI that nibabel writes of the same volume: no
-pixel differs by more than one level. Files of EMDB and of the tests of pynrrd and
+mrcfile, were compared with the NIfTI that nibabel writes of the same volume. In
+2,099 no pixel differs by more than one level; in the last one, up to 27 levels in
+two of the three sections, because NIfTI rounds the axes to 32 bits: with the same
+axes the pictures are identical. Files of EMDB and of the tests of pynrrd and
 mrcfile were drawn too. 52,000 damaged files were read under AddressSanitizer
 without a fault.
 
